@@ -13,10 +13,10 @@ from Bio.Graphics import GenomeDiagram
 # from reportlab.lib.units import cm
 
 Program_Dir_Path = os.path.dirname(os.path.abspath(__file__))
-Fasta_Fname = f"{Program_Dir_Path}/figS1/RiskSeqs.ERR3209754.contigs.fasta"
-Outname = f"{Program_Dir_Path}/figS1/RiskSeqs.Visualization.ERR3209754.contigs.pdf"
+Fasta_Fname = f"{Program_Dir_Path}/figS2/RiskSeqs.ERR3209754.contigs.fasta"
+Outname = f"{Program_Dir_Path}/figS2/RiskSeqs.Visualization.ERR3209754.contigs.pdf"
 
-Mark_Color_Dict = {'1': "red", '2': "green", '3': "blue"}
+Mark_Color_Dict = {'CARD': "red", 'MGE': "green", 'VFDB': "blue"}
 
 def readFastaFile(fasta_fname: str):
     return {record.description: str(record.seq) for record in SeqIO.parse(fasta_fname, 'fasta')}
@@ -27,7 +27,7 @@ def drawSeqs(fasta_dict: dict, outname: str, seqnum=10, seq_minlen=1000, seq_max
     
     current_seqnum = 0
     for seqname in seqname_list:
-        contig_name_tmpls = seqname.split('| ')
+        contig_name_tmpls = seqname.split('| ', 1)
         contig_len = len(fasta_dict[seqname])
         contig_name, gene_info_ls = " {}, {} bp".format(contig_name_tmpls[0], contig_len), contig_name_tmpls[1].split('; ')
         if contig_len >= seq_minlen and contig_len <= seq_maxlen and len(gene_info_ls) >= gene_minnum:
@@ -35,18 +35,19 @@ def drawSeqs(fasta_dict: dict, outname: str, seqnum=10, seq_minlen=1000, seq_max
             gds_features_set = gdt_features.new_set()
             
             for gene_info in gene_info_ls:
-                gene_tmpls = gene_info.split(',')
-                gene, start_raw, end_raw = gene_tmpls[0], int(gene_tmpls[1]), int(gene_tmpls[2])
+                gene_tmpls = gene_info.split('##')
+                gene_mark_raw, gene, start_raw, end_raw = gene_tmpls[0], gene_tmpls[1], int(gene_tmpls[2]), int(gene_tmpls[3])
                 if start_raw > end_raw:
                     strand, start, end = -1, end_raw, start_raw
                 else:
                     strand, start, end = +1, start_raw, end_raw
                 
-                gene_mark = gene[0]
-                gene = gene[1:]
+                # gene_mark = gene[0]
+                # gene = gene[1:]
+                gene_mark = gene_mark_raw.split('_')[0]
                 color = Mark_Color_Dict[gene_mark]
-                if gene[:2] in ('Tn', 'In'):
-                    gene = gene.split('-')[0]
+                # if gene[:2] in ('Tn', 'In'):
+                #     gene = gene.split('-')[0]
                 
                 feature = SeqFeature(FeatureLocation(start, end, strand=strand))
                 gds_features_set.add_feature(feature, name=gene, label=True, label_size=lable_size, label_position="start", label_angle=30,
